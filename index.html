@@ -27,6 +27,43 @@ button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#17314c;col
 .option select{display:block;width:100%;margin-top:5px;padding:10px;border-radius:8px;border:1px solid #315779;background:#08182b;color:#fff;font:inherit}
 #note{font-size:11px;color:#7792b5;margin-top:16px}
 @media(max-width:480px){.card{padding:24px 18px}.options{gap:7px}.option select{padding:8px;font-size:12px}}
+
+/* VISUAL UPGRADE — TURBO RACING */
+body{font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#030711}
+#game:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 80%,transparent 25%,#020611a8 100%)}
+.hud{padding:clamp(14px,2.2vw,30px)}
+.brand{font-size:clamp(23px,3.4vw,40px);font-style:italic;letter-spacing:-.055em;text-shadow:0 0 12px #00d9ff88,0 0 34px #00d9ff55}
+.brand span{color:#18e6ff}
+.sub{font-size:9px;letter-spacing:.32em;color:#8da9c9}
+.panel{background:linear-gradient(145deg,#0b1c34eF,#050b19eF);border:1px solid #2a6a8a99;border-radius:14px;box-shadow:0 12px 38px #0008,inset 0 1px #ffffff12;backdrop-filter:blur(16px)}
+.stats{gap:9px}
+.stats .panel{min-width:102px;padding:12px 16px}
+.stats .panel strong{font-variant-numeric:tabular-nums;font-size:clamp(21px,2.4vw,29px);letter-spacing:-.04em}
+.speed{left:clamp(14px,2.2vw,30px);bottom:clamp(14px,2.2vw,30px);min-width:205px;padding:15px 19px}
+.speed strong{font-size:clamp(48px,7vw,82px);font-style:italic;letter-spacing:-.075em;text-shadow:0 0 24px #00d9ff66}
+.speed small{letter-spacing:.14em;font-size:9px}
+.help{right:clamp(14px,2.2vw,30px);bottom:clamp(14px,2.2vw,30px);padding:13px 17px;border:1px solid #294d6a88;border-radius:12px;background:#061326aa;backdrop-filter:blur(12px);letter-spacing:.06em}
+#start{overflow-y:auto;padding:24px 12px;background:radial-gradient(ellipse at 72% 18%,#064b6c66,transparent 42%),radial-gradient(ellipse at 15% 85%,#6b164733,transparent 40%),linear-gradient(125deg,#020611f5,#06152af0 55%,#030711f5)}
+#start:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:linear-gradient(#4bdcff22 1px,transparent 1px),linear-gradient(90deg,#4bdcff22 1px,transparent 1px);background-size:46px 46px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+.card{position:relative;width:min(560px,calc(100% - 10px));padding:clamp(25px,4vw,42px);border:1px solid #3a91b5aa;border-radius:24px;background:linear-gradient(145deg,#0a1a31f5,#050b19f2);box-shadow:0 28px 100px #000b,0 0 65px #00cfff16,inset 0 1px #ffffff1b;backdrop-filter:blur(22px)}
+.card:before{content:"";position:absolute;top:-1px;left:12%;right:12%;height:2px;background:linear-gradient(90deg,transparent,#00e5ff,transparent);box-shadow:0 0 18px #00d9ff}
+.card h1{font-size:clamp(38px,8vw,60px);letter-spacing:-.075em;text-shadow:0 8px 35px #00d9ff20}
+.card h1 span{color:#15e5ff;text-shadow:0 0 25px #00d9ff55}
+.card p{max-width:420px;margin:14px auto 20px;color:#a8c0db;font-size:13px}
+.options{gap:12px;margin:16px 0}
+.option{font-size:9px;font-weight:800;letter-spacing:.16em;color:#8ca9c8}
+.option select{margin-top:7px;padding:12px 13px;border:1px solid #284e6d;background:linear-gradient(120deg,#0b2038,#071326);border-radius:10px;font-size:12px;letter-spacing:.02em;transition:border-color .2s,box-shadow .2s}
+.option select:focus{outline:none;border-color:#00d9f5;box-shadow:0 0 0 3px #00d9f522}
+button{border-radius:10px;padding:13px 18px;background:linear-gradient(110deg,#16e5ff,#00a9dc);box-shadow:0 7px 22px #00cfff28,inset 0 1px #ffffff66;transition:transform .18s,filter .18s,box-shadow .18s;font-size:10px}
+button:hover{transform:translateY(-2px);filter:brightness(1.13);box-shadow:0 10px 28px #00cfff44}
+button:active{transform:translateY(0) scale(.98)}
+.secondary{background:linear-gradient(120deg,#132c49,#0b1b31);color:#c8f5ff;border:1px solid #315779;box-shadow:inset 0 1px #ffffff0d}
+#go{min-width:190px;background:linear-gradient(110deg,#00e6ff,#0788e8);color:#00111b}
+#note{letter-spacing:.08em}
+#careerHud{border-radius:13px!important;border-color:#2a6a8a!important;background:#07172be8!important;box-shadow:0 10px 32px #0008}
+#nitroBar{background:linear-gradient(90deg,#087dff,#00f0ff)!important;box-shadow:0 0 12px #00e5ff}
+@media(max-width:600px){.stats{top:12px;right:12px;gap:6px}.stats .panel{min-width:72px;padding:9px 10px}.stats .panel strong{font-size:19px}.brand{max-width:170px}.brand .sub{font-size:7px}.help{font-size:9px;line-height:1.55;padding:9px 11px;max-width:155px}.speed{min-width:155px;padding:11px 13px}.speed strong{font-size:48px}.speed div{max-width:125px}.card{margin:auto}.options{gap:8px}.option select{padding:10px 8px}}
+
 </style>
 </head>
 <body>
