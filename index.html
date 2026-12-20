@@ -20,7 +20,10 @@ body{margin:0;overflow:hidden;background:#050713;color:#fff}
 .card{width:min(440px,calc(100% - 34px));text-align:center;padding:34px 26px;border:1px solid #236083;border-radius:22px;background:#071226eF;box-shadow:0 20px 90px #00cfff1c}
 .card h1{font-size:clamp(34px,8vw,52px);line-height:.95;margin:0 0 10px;font-weight:1000;font-style:italic;letter-spacing:-.05em}
 .card h1 span{color:#00e5ff}.card p{color:#a6bad6;font-size:13px;line-height:1.6}
-button{pointer-events:auto;border:0;border-radius:9px;padding:15px 26px;background:#00d9f5;color:#00121c;font-weight:900;letter-spacing:.12em;cursor:pointer;margin-top:12px}
+button{pointer-events:auto;border:0;border-radius:9px;padding:13px 17px;background:#00d9f5;color:#00121c;font-weight:900;letter-spacing:.08em;cursor:pointer;margin-top:8px}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#17314c;color:#d9f5ff;border:1px solid #315779}
+.authbox{margin-top:16px;text-align:left}.authbox input{width:100%;margin:5px 0;padding:12px;border-radius:8px;border:1px solid #315779;background:#08182b;color:#fff;font:inherit;min-width:0}
+.actions,.joinrow{display:flex;gap:8px}.actions button,.joinrow button{flex:1}.roomtitle{font-size:10px;letter-spacing:.13em;color:#00e5ff;margin:18px 0 4px}.msg{font-size:11px;color:#a6bad6;min-height:17px;margin-top:8px}.players{font-size:11px;color:#c5d9ef;line-height:1.6;margin-top:8px;text-align:left;max-height:70px;overflow:auto}
 #note{font-size:11px;color:#7792b5;margin-top:16px}
 </style>
 </head>
@@ -38,11 +41,62 @@ button{pointer-events:auto;border:0;border-radius:9px;padding:15px 26px;backgrou
 <div id="start"><div class="card">
  <div class="sub">BIENVENIDO A</div><h1>TURBO <span>RACING</span></h1>
  <p>Corre bajo las luces de la ciudad. Domina las curvas, acelera a fondo y completa tres vueltas.</p>
- <button id="go">ARRANCAR MOTOR</button>
- <div id="note">Prototipo 3D para un jugador · Multijugador online en una siguiente fase</div>
+ <div class="authbox" id="authbox">
+  <input id="email" type="email" placeholder="Correo electrónico" autocomplete="email">
+  <input id="password" type="password" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="current-password">
+  <input id="nickname" type="text" maxlength="24" placeholder="Tu nombre de piloto">
+  <div class="actions"><button id="signup">CREAR CUENTA</button><button id="login" class="secondary">INICIAR SESIÓN</button></div>
+  <div id="authmsg" class="msg">Crea una cuenta o inicia sesión para jugar online.</div>
+  <div id="roombox" hidden>
+   <div class="roomtitle">SALA MULTIJUGADOR · HASTA 8 PILOTOS</div>
+   <button id="createRoom">CREAR CARRERA</button>
+   <div class="joinrow"><input id="roomCode" maxlength="6" placeholder="CÓDIGO"><button id="joinRoom" class="secondary">UNIRME</button></div>
+   <div id="roommsg" class="msg"></div><div id="players" class="players"></div>
+  </div>
+  <button id="go" disabled>ESPERANDO SALA...</button>
+ </div>
+ <div id="note">TURBO RACING · CIUDAD NOCTURNA · MULTIJUGADOR ONLINE</div>
 </div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL='https://gdoozhdidlewckrjeyfk.supabase.co';
+const SUPABASE_KEY='sb_publishable_32DTC1aB5GE5nF6MHMKBzQ_0QopdR_i';
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+let session=null,profileName='',activeRoom=null,raceChannel=null,lastBroadcast=0;
+const remoteCars=new Map();
+const $=id=>document.getElementById(id);
+$('signup').onclick=async()=>{const email=$('email').value.trim(),password=$('password').value,nickname=$('nickname').value.trim();
+ if(!email||password.length<6||!nickname){$('authmsg').textContent='Escribe correo, contraseña de 6 caracteres y nombre de piloto.';return}
+ $('authmsg').textContent='Creando cuenta...';const {data,error}=await supabase.auth.signUp({email,password,options:{data:{nickname}}});
+ if(error){$('authmsg').textContent=error.message;return}
+ if(data.session){session=data.session;profileName=nickname;authReady()}else{$('authmsg').textContent='Cuenta creada. Revisa tu correo para confirmar y luego inicia sesión.'}
+};
+$('login').onclick=async()=>{const email=$('email').value.trim(),password=$('password').value;
+ $('authmsg').textContent='Iniciando sesión...';const {data,error}=await supabase.auth.signInWithPassword({email,password});
+ if(error){$('authmsg').textContent=error.message;return}
+ session=data.session;profileName=$('nickname').value.trim()||data.user.user_metadata?.nickname||email.split('@')[0];authReady();
+};
+function authReady(){ $('authbox').querySelectorAll('input, #signup, #login').forEach(el=>el.disabled=true);$('roombox').hidden=false;$('authmsg').textContent='Sesión iniciada. Crea una sala o introduce un código.'; }
+supabase.auth.getSession().then(({data})=>{if(data.session){session=data.session;profileName=data.session.user.user_metadata?.nickname||data.session.user.email?.split('@')[0]||'Piloto';authReady()}});
+supabase.auth.onAuthStateChange((_event,s)=>{if(s){session=s;if(!$('roombox').hidden){profileName=profileName||s.user.email?.split('@')[0]||'Piloto'}}});
+async function enterRoom(room){activeRoom=room;$('roommsg').textContent='Conectando a la sala '+room.code+'...';$('go').disabled=true;
+ if(raceChannel){await supabase.removeChannel(raceChannel);raceChannel=null}
+ raceChannel=supabase.channel('race:'+room.id,{config:{private:true,broadcast:{self:false}}})
+  .on('broadcast',{event:'state'},({payload})=>{if(!payload||payload.user_id===session?.user?.id)return;let car=remoteCars.get(payload.user_id);if(!car){car=makeRemoteCar();scene.add(car);remoteCars.set(payload.user_id,car)}car.position.set(payload.x,0,payload.z);car.rotation.y=payload.heading;car.visible=true;})
+  .subscribe(async status=>{if(status==='SUBSCRIBED'){$('roommsg').textContent='Sala '+room.code+' · conectado';$('go').disabled=false;await refreshPlayers()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')$('roommsg').textContent='No se pudo conectar al canal: '+status});
+}
+async function refreshPlayers(){if(!activeRoom)return;const {data,error}=await supabase.from('race_players').select('user_id,nickname,car_id').eq('room_id',activeRoom.id);if(error){$('players').textContent=error.message;return}$('players').textContent='Pilotos ('+data.length+'/8): '+data.map(p=>p.nickname+(p.user_id===session.user.id?' (tú)':'')).join(' · ')}
+$('createRoom').onclick=async()=>{if(!session)return;const code=Math.random().toString(36).slice(2,8).toUpperCase();$('roommsg').textContent='Creando sala...';
+ const {data:room,error}=await supabase.from('race_rooms').insert({code,host_id:session.user.id,track:'night_city',max_players:8}).select().single();
+ if(error){$('roommsg').textContent=error.message;return}
+ const {error:pe}=await supabase.from('race_players').insert({room_id:room.id,user_id:session.user.id,nickname:(profileName||'Piloto').slice(0,24),car_id:'sport_red'});
+ if(pe){$('roommsg').textContent=pe.message;return}await enterRoom(room);
+};
+$('joinRoom').onclick=async()=>{if(!session)return;const code=$('roomCode').value.trim().toUpperCase();if(!code){$('roommsg').textContent='Escribe el código de la sala.';return}
+ $('roommsg').textContent='Buscando sala...';const {data,error}=await supabase.rpc('join_race_room',{p_code:code,p_nickname:(profileName||'Piloto').slice(0,24),p_car_id:'sport_red'});
+ if(error){$('roommsg').textContent=error.message;return}const {data:room,error:re}=await supabase.from('race_rooms').select('*').eq('id',data[0].room_id).single();if(re){$('roommsg').textContent=re.message;return}await enterRoom(room);
+};
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050713);scene.fog=new THREE.Fog(0x050713,55,190);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
@@ -66,12 +120,13 @@ const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.45,.42,.06),mat(0x4bb6d3
 for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),mat(0x080a10));wheel.rotation.z=Math.PI/2;wheel.position.set(x, .48,z);car.add(wheel)}
 for(const x of [-.72,.72]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.08),new THREE.MeshBasicMaterial({color:0xffe6b2}));lamp.position.set(x,.85,2.12);car.add(lamp)}
 scene.add(car);
+function makeRemoteCar(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(2.2,.65,4.2),mat(0x16b9e8,.3,.55));b.position.y=.75;g.add(b);const c=new THREE.Mesh(new THREE.BoxGeometry(1.55,.65,1.8),mat(0x102338,.2,.4));c.position.set(0,1.35,-.25);g.add(c);for(const x of [-1,1])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,12),mat(0x080a10));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);g.add(w)}return g}
 let progress=.02,speed=0,lap=1,elapsed=0,started=false,last=performance.now();const keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='r')reset()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function reset(){progress=.02;speed=0;lap=1;elapsed=0}
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')}
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(started){elapsed+=dt;const throttle=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown,steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);speed+= (throttle?34:0)*dt;speed-= (brake?58:13)*dt;if(keys[' '])speed-=48*dt;speed=THREE.MathUtils.clamp(speed,0,235);progress+=speed/3600*dt*(1+steer*.025);if(progress>=1){progress-=1;lap++;if(lap>3){lap=1;elapsed=0}}const p=curve.getPoint(progress),t=curve.getTangent(progress);const side=new THREE.Vector3(-t.z,0,t.x);const next=curve.getPoint((progress+.001)%1);const heading=Math.atan2(next.x-p.x,next.z-p.z);car.position.set(p.x,0,p.z);car.rotation.y=heading;car.rotation.y+=steer*.08*(speed/150);const back=new THREE.Vector3(0,5.2,-10).applyAxisAngle(new THREE.Vector3(0,1,0),heading);const target=car.position.clone().add(back);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(p.x,1.1,p.z);document.querySelector('#speed').textContent=String(Math.round(speed)).padStart(3,'0');document.querySelector('#lap').textContent=Math.min(lap,3)+'/3';document.querySelector('#time').textContent=fmt(elapsed)}renderer.render(scene,camera)}
-document.querySelector('#go').onclick=()=>{started=true;document.querySelector('#start').style.display='none'};addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});requestAnimationFrame(animate);
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(started){elapsed+=dt;const throttle=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown,steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);speed+= (throttle?34:0)*dt;speed-= (brake?58:13)*dt;if(keys[' '])speed-=48*dt;speed=THREE.MathUtils.clamp(speed,0,235);progress+=speed/3600*dt*(1+steer*.025);if(raceChannel&&now-lastBroadcast>100){lastBroadcast=now;raceChannel.send({type:'broadcast',event:'state',payload:{user_id:session?.user?.id,nickname:profileName,x:curve.getPoint(progress).x,z:curve.getPoint(progress).z,heading:Math.atan2(curve.getTangent(progress).x,curve.getTangent(progress).z),speed}})}if(progress>=1){progress-=1;lap++;if(lap>3){lap=1;elapsed=0}}const p=curve.getPoint(progress),t=curve.getTangent(progress);const side=new THREE.Vector3(-t.z,0,t.x);const next=curve.getPoint((progress+.001)%1);const heading=Math.atan2(next.x-p.x,next.z-p.z);car.position.set(p.x,0,p.z);car.rotation.y=heading;car.rotation.y+=steer*.08*(speed/150);const back=new THREE.Vector3(0,5.2,-10).applyAxisAngle(new THREE.Vector3(0,1,0),heading);const target=car.position.clone().add(back);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(p.x,1.1,p.z);document.querySelector('#speed').textContent=String(Math.round(speed)).padStart(3,'0');document.querySelector('#lap').textContent=Math.min(lap,3)+'/3';document.querySelector('#time').textContent=fmt(elapsed)}renderer.render(scene,camera)}
+$('go').onclick=()=>{if(!activeRoom)return;started=true;$('start').style.display='none'};addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});requestAnimationFrame(animate);
 </script>
 </body></html>
