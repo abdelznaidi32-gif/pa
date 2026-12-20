@@ -22,9 +22,11 @@ body{margin:0;overflow:hidden;background:#050713;color:#fff}
 .card h1 span{color:#00e5ff}.card p{color:#a6bad6;font-size:13px;line-height:1.6}
 button{pointer-events:auto;border:0;border-radius:9px;padding:13px 17px;background:#00d9f5;color:#00121c;font-weight:900;letter-spacing:.08em;cursor:pointer;margin-top:8px}
 button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#17314c;color:#d9f5ff;border:1px solid #315779}
-.authbox{margin-top:16px;text-align:left}.authbox input{width:100%;margin:5px 0;padding:12px;border-radius:8px;border:1px solid #315779;background:#08182b;color:#fff;font:inherit;min-width:0}
-.actions,.joinrow{display:flex;gap:8px}.actions button,.joinrow button{flex:1}.msg{font-size:11px;color:#a6bad6;min-height:17px;margin-top:8px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;margin:18px 0}
+.option{font-size:11px;color:#a6bad6;letter-spacing:.08em}
+.option select{display:block;width:100%;margin-top:5px;padding:10px;border-radius:8px;border:1px solid #315779;background:#08182b;color:#fff;font:inherit}
 #note{font-size:11px;color:#7792b5;margin-top:16px}
+@media(max-width:480px){.card{padding:24px 18px}.options{gap:7px}.option select{padding:8px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -41,38 +43,20 @@ button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#17314c;col
 <div id="start"><div class="card">
  <div class="sub">BIENVENIDO A</div><h1>TURBO <span>RACING</span></h1>
  <p>Corre bajo las luces de la ciudad. Domina las curvas, acelera a fondo y completa tres vueltas.</p>
- <div class="authbox" id="authbox">
-  <input id="email" type="email" placeholder="Correo electrónico" autocomplete="email">
-  <input id="password" type="password" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="current-password">
-  <input id="nickname" type="text" maxlength="24" placeholder="Tu nombre de piloto">
-  <div class="actions"><button id="signup">CREAR CUENTA</button><button id="login" class="secondary">INICIAR SESIÓN</button></div>
-  <div id="authmsg" class="msg">Crea una cuenta o inicia sesión para jugar online.</div>
-  <button id="go">JUGAR</button>
+ <div class="options">
+  <label class="option">COCHE<select id="carColor"><option value="red">Rojo deportivo</option><option value="blue">Azul eléctrico</option><option value="green">Verde neón</option><option value="gold">Dorado</option><option value="purple">Morado</option></select></label>
+  <label class="option">DIFICULTAD<select id="difficulty"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select></label>
+  <label class="option">VUELTAS<select id="lapsChoice"><option>1</option><option selected>3</option><option>5</option><option>10</option></select></label>
+  <label class="option">CÁMARA<select id="cameraChoice"><option value="chase" selected>Persecución</option><option value="close">Cercana</option><option value="far">Lejana</option><option value="top">Desde arriba</option></select></label>
+  <label class="option">CIRCUITO<select id="trackChoice"><option value="night" selected>Ciudad nocturna</option><option value="neon">Neón azul</option><option value="sunset">Atardecer</option></select></label>
+  <label class="option">CLIMA<select id="weatherChoice"><option value="clear" selected>Despejado</option><option value="rain">Lluvia visual</option><option value="fog">Niebla</option></select></label>
  </div>
- <div id="note">TURBO RACING · CIUDAD NOCTURNA · MULTIJUGADOR ONLINE</div>
+ <button id="go">EMPEZAR CARRERA</button>
+ <div id="note">WASD / FLECHAS · ESPACIO FRENO · R REINICIAR</div>
 </div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const SUPABASE_URL='https://gdoozhdidlewckrjeyfk.supabase.co';
-const SUPABASE_KEY='sb_publishable_32DTC1aB5GE5nF6MHMKBzQ_0QopdR_i';
-const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
-let session=null,profileName='';
 const $=id=>document.getElementById(id);
-$('signup').onclick=async()=>{const email=$('email').value.trim(),password=$('password').value,nickname=$('nickname').value.trim();
- if(!email||password.length<6||!nickname){$('authmsg').textContent='Escribe correo, contraseña de 6 caracteres y nombre de piloto.';return}
- $('authmsg').textContent='Creando cuenta...';const {data,error}=await supabase.auth.signUp({email,password,options:{data:{nickname}}});
- if(error){$('authmsg').textContent=error.message;return}
- if(data.session){session=data.session;profileName=nickname;authReady()}else{$('authmsg').textContent='Cuenta creada. Revisa tu correo para confirmar y luego inicia sesión.'}
-};
-$('login').onclick=async()=>{const email=$('email').value.trim(),password=$('password').value;
- $('authmsg').textContent='Iniciando sesión...';const {data,error}=await supabase.auth.signInWithPassword({email,password});
- if(error){$('authmsg').textContent=error.message;return}
- session=data.session;profileName=$('nickname').value.trim()||data.user.user_metadata?.nickname||email.split('@')[0];authReady();
-};
-function authReady(){ ['email','password','nickname','signup','login'].forEach(id=>$(id).disabled=true);$('authmsg').textContent='Sesión iniciada. Pulsa JUGAR para comenzar.'; }
-supabase.auth.getSession().then(({data})=>{if(data.session){session=data.session;profileName=data.session.user.user_metadata?.nickname||data.session.user.email?.split('@')[0]||'Piloto';authReady()}});
-supabase.auth.onAuthStateChange((_event,s)=>{if(s){session=s;{profileName=profileName||s.user.email?.split('@')[0]||'Piloto'}}});
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050713);scene.fog=new THREE.Fog(0x050713,55,190);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
@@ -96,12 +80,12 @@ const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.45,.42,.06),mat(0x4bb6d3
 for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),mat(0x080a10));wheel.rotation.z=Math.PI/2;wheel.position.set(x, .48,z);car.add(wheel)}
 for(const x of [-.72,.72]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.08),new THREE.MeshBasicMaterial({color:0xffe6b2}));lamp.position.set(x,.85,2.12);car.add(lamp)}
 scene.add(car);
-let progress=.02,speed=0,lap=1,elapsed=0,started=false,last=performance.now();const keys={};
+let progress=.02,speed=0,lap=1,elapsed=0,started=false,last=performance.now(),totalLaps=3,maxSpeed=235,accel=34,camHeight=5.2,camDistance=10;const keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='r')reset()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function reset(){progress=.02;speed=0;lap=1;elapsed=0}
 function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')}
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(started){elapsed+=dt;const throttle=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown,steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);speed+= (throttle?34:0)*dt;speed-= (brake?58:13)*dt;if(keys[' '])speed-=48*dt;speed=THREE.MathUtils.clamp(speed,0,235);progress+=speed/3600*dt*(1+steer*.025);})}if(progress>=1){progress-=1;lap++;if(lap>3){lap=1;elapsed=0}}const p=curve.getPoint(progress),t=curve.getTangent(progress);const side=new THREE.Vector3(-t.z,0,t.x);const next=curve.getPoint((progress+.001)%1);const heading=Math.atan2(next.x-p.x,next.z-p.z);car.position.set(p.x,0,p.z);car.rotation.y=heading;car.rotation.y+=steer*.08*(speed/150);const back=new THREE.Vector3(0,5.2,-10).applyAxisAngle(new THREE.Vector3(0,1,0),heading);const target=car.position.clone().add(back);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(p.x,1.1,p.z);document.querySelector('#speed').textContent=String(Math.round(speed)).padStart(3,'0');document.querySelector('#lap').textContent=Math.min(lap,3)+'/3';document.querySelector('#time').textContent=fmt(elapsed)}renderer.render(scene,camera)}
-$('go').onclick=()=>{started=true;$('start').style.display='none'};addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});requestAnimationFrame(animate);
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(started){elapsed+=dt;const throttle=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown,steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);speed+=(throttle?accel:0)*dt;speed-=(brake?58:13)*dt;if(keys[' '])speed-=48*dt;speed=THREE.MathUtils.clamp(speed,0,maxSpeed);progress+=speed/3600*dt*(1+steer*.025);if(progress>=1){progress-=1;lap++;if(lap>totalLaps){started=false;$('start').style.display='grid';$('go').textContent='CORRER OTRA VEZ';lap=totalLaps;}}const p=curve.getPoint(progress);const next=curve.getPoint((progress+.001)%1);const heading=Math.atan2(next.x-p.x,next.z-p.z);car.position.set(p.x,0,p.z);car.rotation.y=heading+steer*.08*(speed/150);const back=new THREE.Vector3(0,camHeight,-camDistance).applyAxisAngle(new THREE.Vector3(0,1,0),heading);const target=car.position.clone().add(back);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(p.x,1.1,p.z);$('speed').textContent=String(Math.round(speed)).padStart(3,'0');$('lap').textContent=Math.min(lap,totalLaps)+'/'+totalLaps;$('time').textContent=fmt(elapsed)}renderer.render(scene,camera)}
+$('go').onclick=()=>{const colors={red:0xd7193f,blue:0x087dff,green:0x18c978,gold:0xe5a51b,purple:0x963bdf};body.material.color.setHex(colors[$('carColor').value]);const difficulty=$('difficulty').value;maxSpeed=difficulty==='easy'?190:difficulty==='hard'?285:235;accel=difficulty==='easy'?42:difficulty==='hard'?28:34;totalLaps=Number($('lapsChoice').value);lap=1;elapsed=0;speed=0;progress=.02;const cams={close:[3.5,6],chase:[5.2,10],far:[8,16],top:[15,1]};[camHeight,camDistance]=cams[$('cameraChoice').value];const track=$('trackChoice').value;const palettes={night:[0x050713,0x202838],neon:[0x020b20,0x102c48],sunset:[0x24101d,0x493047]};scene.background.setHex(palettes[track][0]);scene.fog.color.setHex(palettes[track][0]);road.material.color.setHex(palettes[track][1]);const weather=$('weatherChoice').value;scene.fog.near=weather==='fog'?12:weather==='rain'?30:55;scene.fog.far=weather==='fog'?95:weather==='rain'?135:190;started=true;$('start').style.display='none';$('go').textContent='EMPEZAR CARRERA'};addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});requestAnimationFrame(animate);
 </script>
 </body></html>
