@@ -77,12 +77,13 @@ $('login').onclick=async()=>{const email=$('email').value.trim(),password=$('pas
  if(error){$('authmsg').textContent=error.message;return}
  session=data.session;profileName=$('nickname').value.trim()||data.user.user_metadata?.nickname||email.split('@')[0];authReady();
 };
-function authReady(){ $('authbox').querySelectorAll('input, #signup, #login').forEach(el=>el.disabled=true);$('roombox').hidden=false;$('authmsg').textContent='Sesión iniciada. Crea una sala o introduce un código.'; }
+function authReady(){ ['email','password','nickname','signup','login'].forEach(id=>$(id).disabled=true);$('roombox').hidden=false;$('authmsg').textContent='Sesión iniciada. Crea una sala o introduce un código.'; }
 supabase.auth.getSession().then(({data})=>{if(data.session){session=data.session;profileName=data.session.user.user_metadata?.nickname||data.session.user.email?.split('@')[0]||'Piloto';authReady()}});
 supabase.auth.onAuthStateChange((_event,s)=>{if(s){session=s;if(!$('roombox').hidden){profileName=profileName||s.user.email?.split('@')[0]||'Piloto'}}});
 async function enterRoom(room){activeRoom=room;$('roommsg').textContent='Conectando a la sala '+room.code+'...';$('go').disabled=true;
  if(raceChannel){await supabase.removeChannel(raceChannel);raceChannel=null}
  raceChannel=supabase.channel('race:'+room.id,{config:{private:true,broadcast:{self:false}}})
+  .on('postgres_changes',{event:'*',schema:'public',table:'race_players',filter:'room_id=eq.'+room.id},()=>refreshPlayers())
   .on('broadcast',{event:'state'},({payload})=>{if(!payload||payload.user_id===session?.user?.id)return;let car=remoteCars.get(payload.user_id);if(!car){car=makeRemoteCar();scene.add(car);remoteCars.set(payload.user_id,car)}car.position.set(payload.x,0,payload.z);car.rotation.y=payload.heading;car.visible=true;})
   .subscribe(async status=>{if(status==='SUBSCRIBED'){$('roommsg').textContent='Sala '+room.code+' · conectado';$('go').disabled=false;await refreshPlayers()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')$('roommsg').textContent='No se pudo conectar al canal: '+status});
 }
